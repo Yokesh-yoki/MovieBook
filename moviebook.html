@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MovieBook</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0d0d10;
+    --surface: #16161c;
+    --surface2: #1e1e28;
+    --border: rgba(255,255,255,0.08);
+    --border2: rgba(255,255,255,0.14);
+    --text: #f0eee8;
+    --muted: #8a8794;
+    --accent: #e8a44a;
+    --accent2: #f0c07a;
+    --danger: #e05c5c;
+    --success: #4db88a;
+    --font-display: 'DM Serif Display', serif;
+    --font-body: 'Inter', sans-serif;
+    --radius: 10px;
+    --radius-lg: 16px;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 15px;
+    min-height: 100vh;
+  }
+
+  /* Header */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1.25rem 2rem;
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    background: rgba(13,13,16,0.92);
+    backdrop-filter: blur(12px);
+    z-index: 100;
+  }
+  .logo {
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    color: var(--accent);
+    letter-spacing: 0.01em;
+  }
+  .logo span { color: var(--text); font-style: italic; }
+
+  /* Main layout */
+  .container { max-width: 1100px; margin: 0 auto; padding: 2rem 1.5rem; }
+
+  /* Stats bar */
+  .stats-bar {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    margin-bottom: 2.5rem;
+  }
+  .stat {
+    background: var(--surface);
+    padding: 1.1rem 1.25rem;
+    text-align: center;
+  }
+  .stat-num { font-size: 1.75rem; font-weight: 600; color: var(--accent); line-height: 1; }
+  .stat-label { font-size: 12px; color: var(--muted); margin-top: 4px; text-transform: uppercase; letter-spacing: 0.05em; }
+
+  /* Controls row */
+  .controls {
+    display: flex;
+    gap: 0.75rem;
+    margin-bottom: 1.75rem;
+    flex-wrap: wrap;
+  }
+  .search-wrap { position: relative; flex: 1; min-width: 200px; }
+  .search-wrap svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); width: 16px; height: 16px; }
+  input[type="text"], select {
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    color: var(--text);
+    border-radius: var(--radius);
+    font-family: var(--font-body);
+    font-size: 14px;
+    padding: 0.6rem 1rem;
+    outline: none;
+    transition: border-color 0.2s;
+    width: 100%;
+  }
+  input[type="text"] { padding-left: 2.25rem; }
+  input[type="text"]:focus, select:focus { border-color: var(--accent); }
+  select { cursor: pointer; width: auto; min-width: 140px; }
+  select option { background: var(--surface2); }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0.6rem 1.1rem;
+    border-radius: var(--radius);
+    border: none;
+    cursor: pointer;
+    font-family: var(--font-body);
+    font-size: 14px;
+    font-weight: 500;
+    transition: all 0.15s;
+  }
+  .btn-primary { background: var(--accent); color: #1a0e00; }
+  .btn-primary:hover { background: var(--accent2); transform: translateY(-1px); }
+  .btn-ghost { background: var(--surface); border: 1px solid var(--border2); color: var(--text); }
+  .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-danger { background: transparent; border: 1px solid rgba(224,92,92,0.4); color: var(--danger); }
+  .btn-danger:hover { background: rgba(224,92,92,0.1); }
+
+  /* Genre pills */
+  .filter-pills { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1.75rem; }
+  .pill {
+    padding: 0.35rem 0.9rem;
+    border-radius: 99px;
+    border: 1px solid var(--border2);
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.15s;
+    background: var(--surface);
+    color: var(--muted);
+  }
+  .pill:hover { border-color: var(--accent); color: var(--accent); }
+  .pill.active { background: var(--accent); border-color: var(--accent); color: #1a0e00; font-weight: 500; }
+
+  /* Movie grid */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 1.25rem;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    transition: transform 0.2s, border-color 0.2s;
+    position: relative;
+  }
+  .card:hover { transform: translateY(-3px); border-color: var(--border2); }
+
+  .card-poster {
+    height: 160px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 3.5rem;
+    position: relative;
+  }
+  .card-genre-badge {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    font-size: 11px;
+    font-weight: 500;
+    padding: 3px 8px;
+    border-radius: 99px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .card-body { padding: 1rem 1.1rem; }
+  .card-title {
+    font-family: var(--font-display);
+    font-size: 1.05rem;
+    color: var(--text);
+    line-height: 1.3;
+    margin-bottom: 4px;
+  }
+  .card-year { font-size: 12px; color: var(--muted); margin-bottom: 0.6rem; }
+  .stars { color: var(--accent); font-size: 14px; letter-spacing: 1px; margin-bottom: 0.6rem; }
+  .card-note { font-size: 12px; color: var(--muted); line-height: 1.5; margin-bottom: 0.85rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .card-actions { display: flex; gap: 0.5rem; }
+
+  /* Empty state */
+  .empty {
+    grid-column: 1/-1;
+    text-align: center;
+    padding: 4rem 2rem;
+    color: var(--muted);
+  }
+  .empty-icon { font-size: 3rem; margin-bottom: 1rem; opacity: 0.4; }
+  .empty h3 { font-family: var(--font-display); font-size: 1.3rem; color: var(--text); margin-bottom: 0.5rem; }
+
+  /* Modal overlay */
+  .overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.75);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+  }
+  .overlay.open { display: flex; }
+
+  .modal {
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius-lg);
+    width: 100%;
+    max-width: 480px;
+    padding: 1.75rem;
+    position: relative;
+  }
+  .modal h2 {
+    font-family: var(--font-display);
+    font-size: 1.4rem;
+    color: var(--text);
+    margin-bottom: 1.25rem;
+  }
+  .form-group { margin-bottom: 1rem; }
+  .form-label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; font-weight: 500; }
+  .form-input {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    color: var(--text);
+    border-radius: var(--radius);
+    font-family: var(--font-body);
+    font-size: 14px;
+    padding: 0.65rem 0.9rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .form-input:focus { border-color: var(--accent); }
+  textarea.form-input { resize: vertical; min-height: 80px; }
+
+  .star-picker { display: flex; gap: 6px; }
+  .star-btn {
+    font-size: 1.4rem;
+    cursor: pointer;
+    background: none;
+    border: none;
+    color: var(--border2);
+    transition: color 0.15s, transform 0.1s;
+    line-height: 1;
+    padding: 0;
+  }
+  .star-btn.lit { color: var(--accent); }
+  .star-btn:hover { transform: scale(1.15); }
+
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+  .modal-footer { display: flex; justify-content: flex-end; gap: 0.6rem; margin-top: 1.5rem; }
+
+  .close-btn {
+    position: absolute;
+    top: 1rem; right: 1rem;
+    background: none; border: none; color: var(--muted);
+    cursor: pointer; font-size: 1.2rem; line-height: 1; padding: 4px;
+  }
+  .close-btn:hover { color: var(--text); }
+
+  /* Genre colors */
+  .g-action    { background: rgba(224,92,92,0.18); color: #e87878; }
+  .g-drama     { background: rgba(77,184,138,0.18); color: #4db88a; }
+  .g-comedy    { background: rgba(232,164,74,0.18); color: var(--accent); }
+  .g-scifi     { background: rgba(130,100,230,0.22); color: #a88ef0; }
+  .g-horror    { background: rgba(180,80,180,0.18); color: #d480d4; }
+  .g-thriller  { background: rgba(80,150,210,0.18); color: #7ab8e8; }
+  .g-romance   { background: rgba(230,100,150,0.18); color: #e87ab0; }
+  .g-animation { background: rgba(60,200,200,0.18); color: #50d0d0; }
+  .g-documentary { background: rgba(160,140,100,0.18); color: #c8b87a; }
+  .g-other     { background: rgba(120,120,130,0.18); color: #a0a0b0; }
+
+  .poster-bg-action    { background: linear-gradient(135deg, #2a1010 0%, #1e1014 100%); }
+  .poster-bg-drama     { background: linear-gradient(135deg, #0e1e16 0%, #0d1410 100%); }
+  .poster-bg-comedy    { background: linear-gradient(135deg, #1e1a0a 0%, #181410 100%); }
+  .poster-bg-scifi     { background: linear-gradient(135deg, #10102a 0%, #0e0d18 100%); }
+  .poster-bg-horror    { background: linear-gradient(135deg, #1c0e1c 0%, #150e16 100%); }
+  .poster-bg-thriller  { background: linear-gradient(135deg, #0e1620 0%, #0d1018 100%); }
+  .poster-bg-romance   { background: linear-gradient(135deg, #1e0e18 0%, #180e14 100%); }
+  .poster-bg-animation { background: linear-gradient(135deg, #0a1e1e 0%, #0c1616 100%); }
+  .poster-bg-documentary { background: linear-gradient(135deg, #181610 0%, #141210 100%); }
+  .poster-bg-other     { background: linear-gradient(135deg, #161616 0%, #111111 100%); }
+
+  @media (max-width: 600px) {
+    .stats-bar { grid-template-columns: repeat(2,1fr); }
+    .form-row { grid-template-columns: 1fr; }
+    header { padding: 1rem; }
+    .container { padding: 1.25rem 1rem; }
+  }
+
+  /* Notification toast */
+  .toast {
+    position: fixed;
+    bottom: 1.5rem; right: 1.5rem;
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius);
+    padding: 0.75rem 1.1rem;
+    font-size: 13px;
+    color: var(--text);
+    z-index: 999;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: opacity 0.25s, transform 0.25s;
+    pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Movie<span>Book</span></div>
+  <button class="btn btn-primary" onclick="openAdd()">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    Add movie
+  </button>
+</header>
+
+<div class="container">
+  <div class="stats-bar">
+    <div class="stat"><div class="stat-num" id="s-total">0</div><div class="stat-label">Watched</div></div>
+    <div class="stat"><div class="stat-num" id="s-avg">—</div><div class="stat-label">Avg rating</div></div>
+    <div class="stat"><div class="stat-num" id="s-genres">0</div><div class="stat-label">Genres</div></div>
+    <div class="stat"><div class="stat-num" id="s-top">—</div><div class="stat-label">Top genre</div></div>
+  </div>
+
+  <div class="controls">
+    <div class="search-wrap">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="text" id="search" placeholder="Search movies…" oninput="render()">
+    </div>
+    <select id="sort" onchange="render()">
+      <option value="newest">Date added ↓</option>
+      <option value="oldest">Date added ↑</option>
+      <option value="rating-high">Rating: high first</option>
+      <option value="rating-low">Rating: low first</option>
+      <option value="year-new">Year: newest first</option>
+      <option value="year-old">Year: oldest first</option>
+      <option value="az">A → Z</option>
+    </select>
+  </div>
+
+  <div class="filter-pills" id="pills"></div>
+  <div class="grid" id="grid"></div>
+</div>
+
+<!-- Add/Edit Modal -->
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <button class="close-btn" onclick="closeModal()">✕</button>
+    <h2 id="modal-title">Add a movie</h2>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Title *</label>
+        <input class="form-input" id="f-title" type="text" placeholder="Movie title">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Year</label>
+        <input class="form-input" id="f-year" type="number" min="1900" max="2099" placeholder="2024">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Genre</label>
+        <select class="form-input" id="f-genre">
+          <option value="action">Action</option>
+          <option value="drama">Drama</option>
+          <option value="comedy">Comedy</option>
+          <option value="scifi">Sci-Fi</option>
+          <option value="horror">Horror</option>
+          <option value="thriller">Thriller</option>
+          <option value="romance">Romance</option>
+          <option value="animation">Animation</option>
+          <option value="documentary">Documentary</option>
+          <option value="other">Other</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Director</label>
+        <input class="form-input" id="f-director" type="text" placeholder="Director name">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Your rating</label>
+      <div class="star-picker" id="star-picker">
+        <button class="star-btn" data-v="1" onclick="setRating(1)">★</button>
+        <button class="star-btn" data-v="2" onclick="setRating(2)">★</button>
+        <button class="star-btn" data-v="3" onclick="setRating(3)">★</button>
+        <button class="star-btn" data-v="4" onclick="setRating(4)">★</button>
+        <button class="star-btn" data-v="5" onclick="setRating(5)">★</button>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Notes</label>
+      <textarea class="form-input" id="f-note" placeholder="What did you think?"></textarea>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveMovie()">Save movie</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const GENRES = ['action','drama','comedy','scifi','horror','thriller','romance','animation','documentary','other'];
+const GENRE_LABEL = {action:'Action',drama:'Drama',comedy:'Comedy',scifi:'Sci-Fi',horror:'Horror',thriller:'Thriller',romance:'Romance',animation:'Animation',documentary:'Documentary',other:'Other'};
+const GENRE_EMOJI = {action:'💥',drama:'🎭',comedy:'😂',scifi:'🚀',horror:'👻',thriller:'🔪',romance:'❤️',animation:'🎨',documentary:'📽',other:'🎬'};
+
+let movies = JSON.parse(localStorage.getItem('moviebook') || '[]');
+let editId = null;
+let currentRating = 0;
+let activeGenre = 'all';
+
+const SEEDS = [
+  {id:'s1',title:'Inception',year:2010,genre:'scifi',director:'Christopher Nolan',rating:5,note:'Mind-bending masterpiece. Never gets old.',addedAt:Date.now()-8e8},
+  {id:'s2',title:'The Godfather',year:1972,genre:'drama',director:'Francis Ford Coppola',rating:5,note:'Perfection in every frame.',addedAt:Date.now()-7e8},
+  {id:'s3',title:'Parasite',year:2019,genre:'thriller',director:'Bong Joon-ho',rating:4,note:'Unforgettable social commentary.',addedAt:Date.now()-5e8},
+  {id:'s4',title:'Spirited Away',year:2001,genre:'animation',director:'Hayao Miyazaki',rating:5,note:'Pure magic and wonder.',addedAt:Date.now()-3e8},
+  {id:'s5',title:'The Big Lebowski',year:1998,genre:'comedy',director:'Coen Brothers',rating:4,note:'The Dude abides.',addedAt:Date.now()-2e8},
+  {id:'s6',title:'Get Out',year:2017,genre:'horror',director:'Jordan Peele',rating:4,note:'Brilliant and chilling.',addedAt:Date.now()-1e8},
+];
+if (!movies.length) { movies = SEEDS; save(); }
+
+function save() { localStorage.setItem('moviebook', JSON.stringify(movies)); }
+
+function uid() { return Math.random().toString(36).slice(2,10); }
+
+function starsHtml(n) {
+  return Array.from({length:5},(_,i)=>`<span style="color:${i<n?'var(--accent)':'var(--border2)'}">${i<n?'★':'★'}</span>`).join('');
+}
+
+function setRating(n) {
+  currentRating = n;
+  document.querySelectorAll('.star-btn').forEach((b,i)=>{
+    b.classList.toggle('lit', i<n);
+  });
+}
+
+function openAdd() {
+  editId = null; currentRating = 0;
+  document.getElementById('modal-title').textContent = 'Add a movie';
+  document.getElementById('f-title').value='';
+  document.getElementById('f-year').value='';
+  document.getElementById('f-genre').value='action';
+  document.getElementById('f-director').value='';
+  document.getElementById('f-note').value='';
+  setRating(0);
+  document.getElementById('overlay').classList.add('open');
+  setTimeout(()=>document.getElementById('f-title').focus(), 50);
+}
+
+function openEdit(id) {
+  const m = movies.find(x=>x.id===id);
+  if (!m) return;
+  editId = id; currentRating = m.rating;
+  document.getElementById('modal-title').textContent = 'Edit movie';
+  document.getElementById('f-title').value = m.title;
+  document.getElementById('f-year').value = m.year || '';
+  document.getElementById('f-genre').value = m.genre;
+  document.getElementById('f-director').value = m.director || '';
+  document.getElementById('f-note').value = m.note || '';
+  setRating(m.rating);
+  document.getElementById('overlay').classList.add('open');
+}
+
+function closeModal() { document.getElementById('overlay').classList.remove('open'); }
+
+function saveMovie() {
+  const title = document.getElementById('f-title').value.trim();
+  if (!title) { flash('Please enter a title'); return; }
+  const movie = {
+    id: editId || uid(),
+    title,
+    year: parseInt(document.getElementById('f-year').value) || null,
+    genre: document.getElementById('f-genre').value,
+    director: document.getElementById('f-director').value.trim(),
+    rating: currentRating,
+    note: document.getElementById('f-note').value.trim(),
+    addedAt: editId ? movies.find(x=>x.id===editId).addedAt : Date.now()
+  };
+  if (editId) { movies = movies.map(m=>m.id===editId?movie:m); flash('Movie updated'); }
+  else { movies.unshift(movie); flash('Movie added'); }
+  save(); closeModal(); render(); updateStats();
+}
+
+function deleteMovie(id) {
+  if (!confirm('Remove this movie from your list?')) return;
+  movies = movies.filter(m=>m.id!==id);
+  save(); render(); updateStats();
+  flash('Movie removed');
+}
+
+function flash(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2200);
+}
+
+function updateStats() {
+  const total = movies.length;
+  document.getElementById('s-total').textContent = total;
+  const rated = movies.filter(m=>m.rating>0);
+  document.getElementById('s-avg').textContent = rated.length ? (rated.reduce((a,m)=>a+m.rating,0)/rated.length).toFixed(1)+'★' : '—';
+  const genreCounts = {};
+  movies.forEach(m=>{ genreCounts[m.genre]=(genreCounts[m.genre]||0)+1; });
+  const uniqueGenres = Object.keys(genreCounts).length;
+  document.getElementById('s-genres').textContent = uniqueGenres;
+  const top = Object.entries(genreCounts).sort((a,b)=>b[1]-a[1])[0];
+  document.getElementById('s-top').textContent = top ? GENRE_LABEL[top[0]] : '—';
+}
+
+function renderPills() {
+  const genreCounts = {};
+  movies.forEach(m=>{ genreCounts[m.genre]=(genreCounts[m.genre]||0)+1; });
+  const usedGenres = GENRES.filter(g=>genreCounts[g]);
+  const container = document.getElementById('pills');
+  container.innerHTML = `<div class="pill ${activeGenre==='all'?'active':''}" onclick="setGenre('all')">All (${movies.length})</div>` +
+    usedGenres.map(g=>`<div class="pill ${activeGenre===g?'active':''}" onclick="setGenre('${g}')">${GENRE_LABEL[g]} (${genreCounts[g]})</div>`).join('');
+}
+
+function setGenre(g) { activeGenre = g; render(); }
+
+function render() {
+  renderPills();
+  const q = document.getElementById('search').value.toLowerCase().trim();
+  const sort = document.getElementById('sort').value;
+  let list = movies.filter(m=>{
+    if (activeGenre!=='all' && m.genre!==activeGenre) return false;
+    if (q && !m.title.toLowerCase().includes(q) && !(m.director||'').toLowerCase().includes(q)) return false;
+    return true;
+  });
+  list = [...list].sort((a,b)=>{
+    if(sort==='newest') return b.addedAt-a.addedAt;
+    if(sort==='oldest') return a.addedAt-b.addedAt;
+    if(sort==='rating-high') return (b.rating||0)-(a.rating||0);
+    if(sort==='rating-low') return (a.rating||0)-(b.rating||0);
+    if(sort==='year-new') return (b.year||0)-(a.year||0);
+    if(sort==='year-old') return (a.year||0)-(b.year||0);
+    if(sort==='az') return a.title.localeCompare(b.title);
+    return 0;
+  });
+
+  const grid = document.getElementById('grid');
+  if (!list.length) {
+    grid.innerHTML = `<div class="empty"><div class="empty-icon">🎬</div><h3>${q?'No movies match your search':'No movies yet'}</h3><p>${q?'Try a different search term':'Add your first movie to get started'}</p></div>`;
+    return;
+  }
+
+  grid.innerHTML = list.map(m=>{
+    const stars = Array.from({length:5},(_,i)=>`<span style="color:${i<m.rating?'var(--accent)':'var(--border2)'};font-size:13px;">★</span>`).join('');
+    return `
+    <div class="card">
+      <div class="card-poster poster-bg-${m.genre}">
+        <span style="font-size:3rem;">${GENRE_EMOJI[m.genre]}</span>
+        <span class="card-genre-badge g-${m.genre}">${GENRE_LABEL[m.genre]}</span>
+      </div>
+      <div class="card-body">
+        <div class="card-title">${esc(m.title)}</div>
+        <div class="card-year">${[m.year,m.director].filter(Boolean).join(' · ') || '&nbsp;'}</div>
+        <div class="stars">${stars}</div>
+        ${m.note?`<div class="card-note">${esc(m.note)}</div>`:''}
+        <div class="card-actions">
+          <button class="btn btn-ghost" style="font-size:12px;padding:.4rem .75rem;" onclick="openEdit('${m.id}')">Edit</button>
+          <button class="btn btn-danger" style="font-size:12px;padding:.4rem .75rem;" onclick="deleteMovie('${m.id}')">Delete</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function esc(s) { return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+// Close overlay on background click
+document.getElementById('overlay').addEventListener('click', e=>{
+  if (e.target === document.getElementById('overlay')) closeModal();
+});
+
+// Keyboard shortcut
+document.addEventListener('keydown', e=>{
+  if (e.key==='Escape') closeModal();
+});
+
+updateStats();
+render();
+</script>
+</body>
+</html>
